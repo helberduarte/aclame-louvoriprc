@@ -200,7 +200,8 @@ function criarHandler(db) {
   // ---------- disponibilidade e bloqueios (self-service com justificativa obrigatória) ----------
   rota('GET', '/api/disponibilidade', async (req) => {
     const vol = req.query.voluntario_id ? Number(req.query.voluntario_id) : req.usuario.voluntario_id;
-    return (await db.prepare('SELECT * FROM disponibilidade WHERE voluntario_id = ? ORDER BY dia_semana, hora_inicio').all(vol));
+    exigir(ehLider(req.usuario) || proprioVoluntario(req.usuario, vol));
+        return (await db.prepare('SELECT * FROM disponibilidade WHERE voluntario_id = ? ORDER BY dia_semana, hora_inicio').all(vol));
   });
   rota('POST', '/api/disponibilidade', async (req) => {
     const vol = Number(req.body.voluntario_id || req.usuario.voluntario_id);
@@ -218,7 +219,8 @@ function criarHandler(db) {
   });
   rota('GET', '/api/bloqueios', async (req) => {
     const vol = req.query.voluntario_id ? Number(req.query.voluntario_id) : req.usuario.voluntario_id;
-    return (await db.prepare('SELECT * FROM bloqueios WHERE voluntario_id = ? ORDER BY data').all(vol));
+    exigir(ehLider(req.usuario) || proprioVoluntario(req.usuario, vol));
+        return (await db.prepare('SELECT * FROM bloqueios WHERE voluntario_id = ? ORDER BY data').all(vol));
   });
   rota('POST', '/api/bloqueios', async (req) => {
     const vol = Number(req.body.voluntario_id || req.usuario.voluntario_id);
@@ -261,7 +263,8 @@ function criarHandler(db) {
 
   // ---------- voluntários: detalhe, funções, agenda, pontos, notificações ----------
   rota('GET', '/api/voluntarios/:id/detalhe', async (req) => {
-    const v = (await db.prepare('SELECT * FROM voluntarios WHERE id = ?').get(req.params.id));
+    exigir(ehLider(req.usuario) || proprioVoluntario(req.usuario, req.params.id));
+        const v = (await db.prepare('SELECT * FROM voluntarios WHERE id = ?').get(req.params.id));
     exigir(v, 'Não encontrado', 404);
     v.funcoes = (await db.prepare(`
       SELECT f.id, f.nome, f.ministerio_id, m.nome AS ministerio_nome, m.cor, vf.preferencia
@@ -315,7 +318,8 @@ function criarHandler(db) {
     };
   });
   rota('GET', '/api/voluntarios/:id/notificacoes', async (req) => {
-    return (await db.prepare('SELECT * FROM notificacoes WHERE voluntario_id = ? ORDER BY id DESC LIMIT 50').all(req.params.id));
+    exigir(ehLider(req.usuario) || proprioVoluntario(req.usuario, req.params.id));
+        return (await db.prepare('SELECT * FROM notificacoes WHERE voluntario_id = ? ORDER BY id DESC LIMIT 50').all(req.params.id));
   });
   rota('POST', '/api/voluntarios/:id/notificacoes/ler', async (req) => {
     exigir(ehLider(req.usuario) || proprioVoluntario(req.usuario, req.params.id));
