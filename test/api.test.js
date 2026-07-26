@@ -89,6 +89,34 @@ test('bloqueio exige justificativa e respeita o dono da agenda', async () => {
   assert.equal(alheio.status, 403, 'membro não bloqueia agenda alheia');
 });
 
+test('leitura de dados pessoais de outro voluntário exige ser dono ou líder', async () => {
+    const viv = await login('viviane@aclame.local'); // líder
+    const kelly = await login('kelly@aclame.local');
+    const clari = await login('clarianne@aclame.local');
+  
+    // Membro não lê dados pessoais de outro membro.
+    assert.equal((await api('GET', `/api/disponibilidade?voluntario_id=${clari.me.voluntario_id}`, null, kelly.cookie)).status, 403,
+                     'membro não lê disponibilidade alheia');
+    assert.equal((await api('GET', `/api/bloqueios?voluntario_id=${clari.me.voluntario_id}`, null, kelly.cookie)).status, 403,
+                     'membro não lê bloqueios/motivos alheios');
+    assert.equal((await api('GET', `/api/voluntarios/${clari.me.voluntario_id}/detalhe`, null, kelly.cookie)).status, 403,
+                     'membro não lê detalhe de outro voluntário');
+    assert.equal((await api('GET', `/api/voluntarios/${clari.me.voluntario_id}/notificacoes`, null, kelly.cookie)).status, 403,
+                     'membro não lê notificações de outro voluntário');
+  
+    // Membro continua lendo os próprios dados normalmente.
+    assert.equal((await api('GET', '/api/disponibilidade', null, kelly.cookie)).status, 200);
+    assert.equal((await api('GET', '/api/bloqueios', null, kelly.cookie)).status, 200);
+    assert.equal((await api('GET', `/api/voluntarios/${kelly.me.voluntario_id}/detalhe`, null, kelly.cookie)).status, 200);
+    assert.equal((await api('GET', `/api/voluntarios/${kelly.me.voluntario_id}/notificacoes`, null, kelly.cookie)).status, 200);
+  
+    // Líder continua com acesso normal aos dados de qualquer voluntário.
+    assert.equal((await api('GET', `/api/disponibilidade?voluntario_id=${kelly.me.voluntario_id}`, null, viv.cookie)).status, 200);
+    assert.equal((await api('GET', `/api/bloqueios?voluntario_id=${kelly.me.voluntario_id}`, null, viv.cookie)).status, 200);
+    assert.equal((await api('GET', `/api/voluntarios/${kelly.me.voluntario_id}/detalhe`, null, viv.cookie)).status, 200);
+    assert.equal((await api('GET', `/api/voluntarios/${kelly.me.voluntario_id}/notificacoes`, null, viv.cookie)).status, 200);
+});
+
 test('troca dirigida com prazo: Clarianne fica no lugar da Kelly', async () => {
   const adm = await login('evandro@aclame.local');
   const viv = await login('viviane@aclame.local');
