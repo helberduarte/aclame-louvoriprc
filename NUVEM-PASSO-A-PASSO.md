@@ -99,10 +99,22 @@ administrador no seu lugar (e você precisaria corrigir isso manualmente no banc
   limites gratuitos do Supabase (500MB de banco, 5GB de transferência/mês) e da Vercel
   (100GB de transferência/mês, funções serverless no plano Hobby). Não deve haver custo,
   mas vale acompanhar os painéis de uso de vez em quando.
+- **Banco sempre acordado**: o Supabase gratuito pausa o projeto depois de cerca de uma
+  semana sem uso. Para evitar isso, o `vercel.json` tem um *cron* que acessa
+  `/api/auth/me` toda **segunda e quinta, às 12:00 UTC** (08:00 em Cáceres/MT). A rota
+  exige login e não altera nada: ela só obriga a função a acordar e falar com o banco
+  (`abrir` → `prepararSchema`). Para conferir: Vercel → projeto → **Settings → Cron Jobs**
+  (o botão *Run* testa na hora). O plano Hobby permite no máximo 1 execução por dia.
 
 ---
 
 ## Se algo der errado
+
+- **Tela de login com "Serviço indisponível — banco de dados inacessível"** (todas as rotas
+  `/api/*` dão erro 500): quase sempre o projeto do Supabase foi **pausado** por inatividade.
+  Abra o painel do Supabase, entre no projeto e clique em **Resume project**; espere alguns
+  minutos. Os dados ficam guardados, e a própria tela de pausa mostra até quando o projeto
+  pode ser retomado (em 11/12/2026 apareceu 27/10/2027).
 
 - **Erro de conexão ao banco** logo após o deploy: confira se copiou a string do
   **Transaction pooler** (porta `6543`), não a "Direct connection" (porta `5432`) — a
